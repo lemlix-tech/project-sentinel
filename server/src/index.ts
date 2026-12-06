@@ -179,15 +179,24 @@ app.get('/api/data/:table', async (req: Request, res: Response) => {
 // 3. SQL RUNNER WITH AUDIT & ROLE CLASSIFICATION
 // ------------------------------------------------------------------------------
 app.post('/api/sql/execute', async (req: Request, res: Response) => {
-  const { sql, role = 'dba_admin', applicationUser = 'DBA Administrator' } = req.body;
+  const { sql, role = 'dba_admin', applicationUser = 'DBA Administrator', confirmDestructive = false } = req.body;
 
   if (!sql || typeof sql !== 'string') {
     return res.status(400).json({ error: 'SQL statement is required.' });
   }
 
   const trimmedSql = sql.trim();
-  const isDangerous = /^(drop|truncate|alter|delete\s+from\s+[a-z_]+\s*;?)$/i.test(trimmedSql);
+  const isDangerous = /^\s*(drop|truncate|alter)\b/i.test(trimmedSql);
   const isReadOnly = /^select\s+/i.test(trimmedSql);
+  const withoutTrailingSemicolon = trimmedSql.replace(/;\s*$/, '');
+    if (withoutTrailingSemicolon.includes(';')) {
+    console.warn('[SQL Runner] Rejected multi-statement SQL.');
+    return res.status(400).json({ error: 'Multi-statement SQL is not allowed. Send one statement at a time.' });
+}
+if (isDangerous && confirmDestructive !== true) {
+  console.warn('[SQL Runner] Rejected unconfirmed destructive SQL.');
+    return res.status(403).json({ error: 'Destructive SQL requires confirmDestructive: true.' });
+}
 
   // Role Gate
   if (role === 'audit_readonly' && !isReadOnly) {
@@ -203,10 +212,10 @@ app.post('/api/sql/execute', async (req: Request, res: Response) => {
     const duration = Date.now() - start;
 
     // Log to system audit trail
-    await pool.query(`
-      INSERT INTO public.system_audit_logs (table_name, action_type, query_text, application_user, database_user, status)
-      VALUES ('SQL_RUNNER', 'DDL', $1, $2, $3, 'SUCCESS');
-    `, [trimmedSql, applicationUser, role]).catch(() => {});
+  await pool.query(`
+     INSERT INTO public.system_audit_logs (table_name, action_type, query_text, application_user, database_user, status)
+     VALUES ('SQL_RUNNER', 'DDL', $1, $2, $3, 'SUCCESS');
+    `, [trimmedSql, applicationUser, role]).catch((auditErr: any) => { console.error('[Audit Log] Failed to write audit record:', auditErr.message); });
 
     res.json({
       success: true,
@@ -219,7 +228,7 @@ app.post('/api/sql/execute', async (req: Request, res: Response) => {
     await pool.query(`
       INSERT INTO public.system_audit_logs (table_name, action_type, query_text, application_user, database_user, status)
       VALUES ('SQL_RUNNER', 'ACCESS_DENIED', $1, $2, $3, 'FAILED');
-    `, [trimmedSql, applicationUser, role]).catch(() => {});
+    `, [trimmedSql, applicationUser, role]).catch((auditErr: any) => { console.error('[Audit Log] Failed to write audit record:', auditErr.message); });
 
     res.status(400).json({
       success: false,

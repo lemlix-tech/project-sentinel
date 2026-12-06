@@ -422,6 +422,11 @@ TO app_readwrite;
 -- Auditor: audit logs only.
 GRANT USAGE ON SCHEMA public TO audit_readonly;
 GRANT SELECT ON public.system_audit_logs TO audit_readonly;
+-- Plan 0: SQL Runner audit writer (append-only).
+-- app_readwrite may INSERT audit rows only. No SELECT, UPDATE, DELETE, or TRUNCATE.
+-- The sequence grant is required for the BIGSERIAL audit_id on INSERT.
+GRANT INSERT ON public.system_audit_logs TO app_readwrite;
+GRANT USAGE ON SEQUENCE public.system_audit_logs_audit_id_seq TO app_readwrite;
 
 -- Neither account can create objects in the project schema.
 REVOKE CREATE ON SCHEMA public FROM app_readwrite, audit_readonly;
