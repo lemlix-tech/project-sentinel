@@ -1,0 +1,39 @@
+﻿                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.99..12.08 rows=50 width=61) (actual time=0.480..2.333 rows=50.00 loops=1)
+   Buffers: shared hit=299
+   ->  Nested Loop  (cost=0.99..1410.14 rows=6354 width=61) (actual time=0.474..2.308 rows=50.00 loops=1)
+         Buffers: shared hit=299
+         ->  Nested Loop  (cost=0.70..937.56 rows=6354 width=69) (actual time=0.356..1.271 rows=50.00 loops=1)
+               Buffers: shared hit=152
+               ->  Index Only Scan using idx_permits_status_issued_covering on business_permits bp  (cost=0.42..447.38 rows=6354 width=57) (actual time=0.137..0.189 rows=50.00 loops=1)
+                     Index Cond: ((permit_status = 'APPROVED'::text) AND (issued_date >= '2026-01-01'::date) AND (issued_date <= '2026-12-31'::date))
+                     Heap Fetches: 0
+                     Index Searches: 1
+                     Buffers: shared hit=4
+               ->  Memoize  (cost=0.29..0.34 rows=1 width=44) (actual time=0.020..0.020 rows=1.00 loops=50)
+                     Cache Key: bp.business_id
+                     Cache Mode: logical
+                     Estimates: capacity=999 distinct keys=999 lookups=6354 hit percent=84.28%
+                     Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 8kB
+                     Buffers: shared hit=148
+                     ->  Index Scan using businesses_pkey on businesses b  (cost=0.28..0.33 rows=1 width=44) (actual time=0.014..0.014 rows=1.00 loops=50)
+                           Index Cond: (business_id = bp.business_id)
+                           Index Searches: 50
+                           Buffers: shared hit=148
+         ->  Memoize  (cost=0.29..0.32 rows=1 width=24) (actual time=0.019..0.019 rows=1.00 loops=50)
+               Cache Key: bp.citizen_id
+               Cache Mode: logical
+               Estimates: capacity=999 distinct keys=999 lookups=6354 hit percent=84.28%
+               Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+               Buffers: shared hit=147
+               ->  Index Scan using citizens_pkey on citizens c  (cost=0.28..0.31 rows=1 width=24) (actual time=0.015..0.015 rows=1.00 loops=50)
+                     Index Cond: (citizen_id = bp.citizen_id)
+                     Index Searches: 50
+                     Buffers: shared hit=147
+ Planning:
+   Buffers: shared hit=391
+ Planning Time: 30.644 ms
+ Execution Time: 2.750 ms
+(35 rows)
+

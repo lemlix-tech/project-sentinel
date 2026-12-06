@@ -1,0 +1,20 @@
+﻿                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3591.08..3591.20 rows=48 width=42) (actual time=75.798..75.802 rows=48.00 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=129
+   ->  GroupAggregate  (cost=0.29..3589.74 rows=48 width=42) (actual time=0.428..75.630 rows=48.00 loops=1)
+         Group Key: department_id, status
+         Buffers: shared hit=126
+         ->  Index Only Scan using idx_complaints_dept_status_incident on complaints  (cost=0.29..2339.50 rows=99981 width=30) (actual time=0.384..22.825 rows=100000.00 loops=1)
+               Index Cond: ((incident_date >= '2026-01-01'::date) AND (incident_date <= '2026-12-31'::date))
+               Heap Fetches: 19
+               Index Searches: 1
+               Buffers: shared hit=126
+ Planning:
+   Buffers: shared hit=205
+ Planning Time: 9.871 ms
+ Execution Time: 76.024 ms
+(16 rows)
+

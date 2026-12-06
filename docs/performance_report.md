@@ -118,3 +118,29 @@ Plan 3 re-measurement. No seeded rows were written to Supabase.
 ## Regression check
 
 Re-run 2026-12-06 after Plan 2: npm run test 26 passed, 0 failed; npm run test:rbac 3 passed, 0 failed. Indexes were applied to the sandbox test database only, not to Supabase, so the Supabase counts are unchanged.
+
+## Addendum — Post-trigger re-measurement (Plan 3)
+
+Evidence: docs/phase2/explain-post-trigger/, 3 runs each, 100,000 rows,
+sandbox test database only, triggers from sql/03_triggers_audit.sql live.
+
+- Q1 median execution time: 1.627 ms, against 2.727 ms after the
+  indexes in Plan 2. No regression. Cost unchanged from Plan 2.
+- Q2 median execution time: 90.498 ms, against 85.424 ms after the
+  indexes in Plan 2. No regression beyond run-to-run variation.
+  Cost unchanged from Plan 2.
+- Write cost, single run each, 100 rows, rolled back: UPDATE with
+  the audit trigger 111.970 ms total, trigger time 60.054 ms for
+  100 calls, about 0.60 ms per row, timestamp trigger 2.067 ms.
+  Same UPDATE with the audit trigger disabled 17.128 ms total.
+  This comparison is not clean: the second run was warmed by the
+  first, and planning time differed by about 29 ms, so no
+  percentage overhead is claimed from it. The trigger's own
+  60 ms accounting is the direct number. If repeat runs show
+  material overhead on the write path, the mitigation is to
+  audit only changed columns on UPDATE, using a WHEN clause
+  that compares OLD and NEW, rather than disabling auditing.
+  That change was not made in Plan 3.
+- DDL event trigger: proved in the sandbox and creation also
+  succeeded on Supabase, probe removed from both. See
+  docs/concurrency.md. Not part of sql/03_triggers_audit.sql.

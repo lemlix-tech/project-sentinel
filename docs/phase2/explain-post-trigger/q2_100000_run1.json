@@ -1,0 +1,117 @@
+﻿                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ [                                                                                                               +
+   {                                                                                                             +
+     "Plan": {                                                                                                   +
+       "Node Type": "Sort",                                                                                      +
+       "Parallel Aware": false,                                                                                  +
+       "Async Capable": false,                                                                                   +
+       "Startup Cost": 3591.08,                                                                                  +
+       "Total Cost": 3591.20,                                                                                    +
+       "Plan Rows": 48,                                                                                          +
+       "Plan Width": 42,                                                                                         +
+       "Actual Startup Time": 86.164,                                                                            +
+       "Actual Total Time": 86.169,                                                                              +
+       "Actual Rows": 48.00,                                                                                     +
+       "Actual Loops": 1,                                                                                        +
+       "Disabled": false,                                                                                        +
+       "Sort Key": ["(count(*)) DESC"],                                                                          +
+       "Sort Method": "quicksort",                                                                               +
+       "Sort Space Used": 27,                                                                                    +
+       "Sort Space Type": "Memory",                                                                              +
+       "Shared Hit Blocks": 129,                                                                                 +
+       "Shared Read Blocks": 0,                                                                                  +
+       "Shared Dirtied Blocks": 0,                                                                               +
+       "Shared Written Blocks": 0,                                                                               +
+       "Local Hit Blocks": 0,                                                                                    +
+       "Local Read Blocks": 0,                                                                                   +
+       "Local Dirtied Blocks": 0,                                                                                +
+       "Local Written Blocks": 0,                                                                                +
+       "Temp Read Blocks": 0,                                                                                    +
+       "Temp Written Blocks": 0,                                                                                 +
+       "Plans": [                                                                                                +
+         {                                                                                                       +
+           "Node Type": "Aggregate",                                                                             +
+           "Strategy": "Sorted",                                                                                 +
+           "Partial Mode": "Simple",                                                                             +
+           "Parent Relationship": "Outer",                                                                       +
+           "Parallel Aware": false,                                                                              +
+           "Async Capable": false,                                                                               +
+           "Startup Cost": 0.29,                                                                                 +
+           "Total Cost": 3589.74,                                                                                +
+           "Plan Rows": 48,                                                                                      +
+           "Plan Width": 42,                                                                                     +
+           "Actual Startup Time": 0.752,                                                                         +
+           "Actual Total Time": 86.000,                                                                          +
+           "Actual Rows": 48.00,                                                                                 +
+           "Actual Loops": 1,                                                                                    +
+           "Disabled": false,                                                                                    +
+           "Group Key": ["department_id", "status"],                                                             +
+           "Shared Hit Blocks": 126,                                                                             +
+           "Shared Read Blocks": 0,                                                                              +
+           "Shared Dirtied Blocks": 0,                                                                           +
+           "Shared Written Blocks": 0,                                                                           +
+           "Local Hit Blocks": 0,                                                                                +
+           "Local Read Blocks": 0,                                                                               +
+           "Local Dirtied Blocks": 0,                                                                            +
+           "Local Written Blocks": 0,                                                                            +
+           "Temp Read Blocks": 0,                                                                                +
+           "Temp Written Blocks": 0,                                                                             +
+           "Plans": [                                                                                            +
+             {                                                                                                   +
+               "Node Type": "Index Only Scan",                                                                   +
+               "Parent Relationship": "Outer",                                                                   +
+               "Parallel Aware": false,                                                                          +
+               "Async Capable": false,                                                                           +
+               "Scan Direction": "Forward",                                                                      +
+               "Index Name": "idx_complaints_dept_status_incident",                                              +
+               "Relation Name": "complaints",                                                                    +
+               "Alias": "complaints",                                                                            +
+               "Startup Cost": 0.29,                                                                             +
+               "Total Cost": 2339.50,                                                                            +
+               "Plan Rows": 99981,                                                                               +
+               "Plan Width": 30,                                                                                 +
+               "Actual Startup Time": 0.704,                                                                     +
+               "Actual Total Time": 26.263,                                                                      +
+               "Actual Rows": 100000.00,                                                                         +
+               "Actual Loops": 1,                                                                                +
+               "Disabled": false,                                                                                +
+               "Index Cond": "((incident_date >= '2026-01-01'::date) AND (incident_date <= '2026-12-31'::date))",+
+               "Rows Removed by Index Recheck": 0,                                                               +
+               "Heap Fetches": 19,                                                                               +
+               "Index Searches": 1,                                                                              +
+               "Shared Hit Blocks": 126,                                                                         +
+               "Shared Read Blocks": 0,                                                                          +
+               "Shared Dirtied Blocks": 0,                                                                       +
+               "Shared Written Blocks": 0,                                                                       +
+               "Local Hit Blocks": 0,                                                                            +
+               "Local Read Blocks": 0,                                                                           +
+               "Local Dirtied Blocks": 0,                                                                        +
+               "Local Written Blocks": 0,                                                                        +
+               "Temp Read Blocks": 0,                                                                            +
+               "Temp Written Blocks": 0                                                                          +
+             }                                                                                                   +
+           ]                                                                                                     +
+         }                                                                                                       +
+       ]                                                                                                         +
+     },                                                                                                          +
+     "Planning": {                                                                                               +
+       "Shared Hit Blocks": 205,                                                                                 +
+       "Shared Read Blocks": 0,                                                                                  +
+       "Shared Dirtied Blocks": 0,                                                                               +
+       "Shared Written Blocks": 0,                                                                               +
+       "Local Hit Blocks": 0,                                                                                    +
+       "Local Read Blocks": 0,                                                                                   +
+       "Local Dirtied Blocks": 0,                                                                                +
+       "Local Written Blocks": 0,                                                                                +
+       "Temp Read Blocks": 0,                                                                                    +
+       "Temp Written Blocks": 0                                                                                  +
+     },                                                                                                          +
+     "Planning Time": 9.679,                                                                                     +
+     "Triggers": [                                                                                               +
+     ],                                                                                                          +
+     "Execution Time": 86.392                                                                                    +
+   }                                                                                                             +
+ ]
+(1 row)
+
