@@ -1,0 +1,32 @@
+﻿                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=5075.52..5075.64 rows=48 width=42) (actual time=521.798..551.112 rows=48.00 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=2462
+   ->  Finalize GroupAggregate  (cost=5063.33..5074.18 rows=48 width=42) (actual time=521.428..550.952 rows=48.00 loops=1)
+         Group Key: department_id, status
+         Buffers: shared hit=2459
+         ->  Gather Merge  (cost=5063.33..5072.68 rows=82 width=42) (actual time=521.413..550.811 rows=60.00 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=2459
+               ->  Sort  (cost=4063.32..4063.44 rows=48 width=42) (actual time=356.315..356.323 rows=30.00 loops=2)
+                     Sort Key: department_id, status
+                     Sort Method: quicksort  Memory: 27kB
+                     Buffers: shared hit=2459
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     ->  Partial HashAggregate  (cost=4061.50..4061.98 rows=48 width=42) (actual time=356.062..356.090 rows=30.00 loops=2)
+                           Group Key: department_id, status
+                           Batches: 1  Memory Usage: 32kB
+                           Buffers: shared hit=2444
+                           Worker 0:  Batches: 1  Memory Usage: 32kB
+                           ->  Parallel Seq Scan on complaints  (cost=0.00..3326.35 rows=58812 width=30) (actual time=0.047..134.627 rows=50000.00 loops=2)
+                                 Filter: ((incident_date >= '2026-01-01'::date) AND (incident_date <= '2026-12-31'::date))
+                                 Buffers: shared hit=2444
+ Planning:
+   Buffers: shared hit=171
+ Planning Time: 48.118 ms
+ Execution Time: 551.695 ms
+(28 rows)
+

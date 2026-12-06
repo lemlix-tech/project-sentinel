@@ -1,0 +1,19 @@
+﻿                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=77.32..77.44 rows=48 width=42) (actual time=1.485..1.489 rows=48.00 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=51
+   ->  HashAggregate  (cost=75.50..75.98 rows=48 width=42) (actual time=1.362..1.383 rows=48.00 loops=1)
+         Group Key: department_id, status
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=48
+         ->  Seq Scan on complaints  (cost=0.00..63.00 rows=1000 width=30) (actual time=0.060..0.596 rows=1000.00 loops=1)
+               Filter: ((incident_date >= '2026-01-01'::date) AND (incident_date <= '2026-12-31'::date))
+               Buffers: shared hit=48
+ Planning:
+   Buffers: shared hit=168
+ Planning Time: 10.071 ms
+ Execution Time: 1.763 ms
+(15 rows)
+

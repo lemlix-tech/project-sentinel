@@ -1,0 +1,39 @@
+﻿                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3001.32..3001.45 rows=50 width=61) (actual time=92.862..92.884 rows=50.00 loops=1)
+   Buffers: shared hit=2020
+   ->  Sort  (cost=3001.32..3017.23 rows=6363 width=61) (actual time=92.856..92.869 rows=50.00 loops=1)
+         Sort Key: bp.issued_date DESC
+         Sort Method: top-N heapsort  Memory: 31kB
+         Buffers: shared hit=2020
+         ->  Hash Join  (cost=404.04..2789.95 rows=6363 width=61) (actual time=4.486..77.278 rows=25277.00 loops=1)
+               Hash Cond: (bp.citizen_id = c.citizen_id)
+               Buffers: shared hit=2017
+               ->  Hash Join  (cost=353.54..2722.68 rows=6363 width=69) (actual time=3.443..56.452 rows=25277.00 loops=1)
+                     Hash Cond: (bp.business_id = b.business_id)
+                     Buffers: shared hit=1989
+                     ->  Bitmap Heap Scan on business_permits bp  (cost=275.04..2627.41 rows=6363 width=57) (actual time=2.516..36.855 rows=25277.00 loops=1)
+                           Recheck Cond: ((permit_status)::text = 'APPROVED'::text)
+                           Filter: ((issued_date >= '2026-01-01'::date) AND (issued_date <= '2026-12-31'::date))
+                           Heap Blocks: exact=1911
+                           Buffers: shared hit=1933
+                           ->  Bitmap Index Scan on idx_permits_status  (cost=0.00..273.45 rows=25221 width=0) (actual time=2.060..2.061 rows=25277.00 loops=1)
+                                 Index Cond: ((permit_status)::text = 'APPROVED'::text)
+                                 Index Searches: 1
+                                 Buffers: shared hit=22
+                     ->  Hash  (cost=66.00..66.00 rows=1000 width=44) (actual time=0.895..0.896 rows=1000.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 83kB
+                           Buffers: shared hit=56
+                           ->  Seq Scan on businesses b  (cost=0.00..66.00 rows=1000 width=44) (actual time=0.047..0.512 rows=1000.00 loops=1)
+                                 Buffers: shared hit=56
+               ->  Hash  (cost=38.00..38.00 rows=1000 width=24) (actual time=1.021..1.022 rows=1000.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 63kB
+                     Buffers: shared hit=28
+                     ->  Seq Scan on citizens c  (cost=0.00..38.00 rows=1000 width=24) (actual time=0.037..0.553 rows=1000.00 loops=1)
+                           Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=358
+ Planning Time: 25.576 ms
+ Execution Time: 93.383 ms
+(35 rows)
+

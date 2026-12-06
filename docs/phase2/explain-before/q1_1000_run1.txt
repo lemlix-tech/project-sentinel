@@ -1,0 +1,34 @@
+﻿                                                                                 QUERY PLAN                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=174.74..174.87 rows=50 width=63) (actual time=11.209..11.233 rows=50.00 loops=1)
+   Buffers: shared hit=27 read=84
+   ->  Sort  (cost=174.74..175.44 rows=278 width=63) (actual time=11.196..11.210 rows=50.00 loops=1)
+         Sort Key: bp.issued_date DESC
+         Sort Method: top-N heapsort  Memory: 31kB
+         Buffers: shared hit=27 read=84
+         ->  Hash Join  (cost=92.98..165.51 rows=278 width=63) (actual time=7.574..10.549 rows=527.00 loops=1)
+               Hash Cond: (b.business_id = bp.business_id)
+               Buffers: shared hit=24 read=84
+               ->  Seq Scan on businesses b  (cost=0.00..66.00 rows=1000 width=44) (actual time=2.483..4.370 rows=1000.00 loops=1)
+                     Buffers: shared read=56
+               ->  Hash  (cost=89.50..89.50 rows=278 width=51) (actual time=5.044..5.049 rows=527.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 52kB
+                     Buffers: shared hit=24 read=28
+                     ->  Hash Join  (cost=44.98..89.50 rows=278 width=51) (actual time=3.118..4.674 rows=527.00 loops=1)
+                           Hash Cond: (c.citizen_id = bp.citizen_id)
+                           Buffers: shared hit=24 read=28
+                           ->  Seq Scan on citizens c  (cost=0.00..38.00 rows=1000 width=24) (actual time=1.844..2.778 rows=1000.00 loops=1)
+                                 Buffers: shared read=28
+                           ->  Hash  (cost=41.50..41.50 rows=278 width=59) (actual time=1.122..1.124 rows=527.00 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 56kB
+                                 Buffers: shared hit=24
+                                 ->  Seq Scan on business_permits bp  (cost=0.00..41.50 rows=278 width=59) (actual time=0.046..0.750 rows=527.00 loops=1)
+                                       Filter: ((issued_date >= '2026-01-01'::date) AND (issued_date <= '2026-12-31'::date) AND ((permit_status)::text = 'APPROVED'::text))
+                                       Rows Removed by Filter: 473
+                                       Buffers: shared hit=24
+ Planning:
+   Buffers: shared hit=324 read=27 dirtied=4
+ Planning Time: 34.451 ms
+ Execution Time: 11.662 ms
+(30 rows)
+
