@@ -26,7 +26,7 @@ function createRolePool(role: string, passwordKey: string): Pool {
 
   return new Pool({
     ...dbConfig,
-    user: `${role}.rurwclxntkxwmwgaszkk`,
+    user: `${role}.pnovpuaofzlsswybxtxj`,
     password
   });
 }
