@@ -23,6 +23,10 @@ out/
 backups/*.dump
 backups/*.tar
 backups/*.sql
+backups/*.manifest.json
+backups/*.sha256
+backups/backup_failures.log
+backups/.backup.lock
 !sql/*.sql
 
 # Logs

@@ -48,7 +48,7 @@ Database: own Supabase project `project-sentinel`, Singapore (ap-southeast-1), p
 - Data Viewer `search` parameter is sent by the frontend but ignored by `GET /api/data/:table`. Fix in Plan 5.
 - Role switching in the UI is client-side only. Any user can select `dba_admin`. Classroom-demo limitation, not authentication. Stated, not hidden.
 - The server loads `.env` at startup. After changing `.env`, the server must be fully restarted; a stale `audit_readonly` pool failed with password authentication until restart on 2026-12-06, even though a direct psql login with the same password worked.
-- The database password (`DB_PASSWORD`) was visible in a screenshot shared on 2026-12-06. No value is recorded here. Rotation is pending and must be done before defense.
+- The database password (`DB_PASSWORD`) was visible in a screenshot shared on 2026-12-06. No value is recorded here. DB_PASSWORD was exposed in a screenshot on 2026-12-06, rotation completed the same day, verified by a fresh HEALTHY check, and no value was recorded.
 
 ## Files changed in Plan 0
 
