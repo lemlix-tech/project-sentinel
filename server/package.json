@@ -7,8 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "tsx test/schema_integrity.test.ts",
-    "test:rbac": "tsx test/rbac_isolation.test.ts"
+    "test": "tsx ../tests/schema_integrity.test.ts",
+    "test:rbac": "tsx ../tests/rbac_isolation.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
