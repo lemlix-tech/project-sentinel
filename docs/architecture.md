@@ -211,3 +211,98 @@ Project Sentinel utilizes a **Tiered Hybrid Architecture** separating public pre
 | `departments` | `facilities` | `department_id` | `RESTRICT` | `CASCADE` | 1 to Many |
 | `facilities` | `assets` | `facility_id` | `RESTRICT` | `CASCADE` | 1 to Many |
 | `departments` | `assets` | `department_id` | `RESTRICT` | `CASCADE` | 1 to Many |
+
+## 3. Entity Relationship Diagram (ERD)
+
+Source of truth for the diagram. Rendered on GitHub from this Mermaid block.
+A generated SVG copy is kept at `docs/architecture_erd.svg` (see
+`docs/generate_erd_svg.py`). If the schema changes, update this block and
+re-run the generator. Relationships below are the 14 FOREIGN KEY constraints
+in `sql/01_schema_rbac.sql`. `system_audit_logs` has no foreign keys.
+
+```mermaid
+erDiagram
+    departments ||--o{ staff : "fk_staff_department"
+    departments ||--o{ complaints : "fk_complaint_dept"
+    departments ||--o{ service_requests : "fk_service_dept"
+    departments ||--o{ facilities : "fk_facility_dept"
+    departments ||--o{ assets : "fk_asset_dept"
+    citizens ||--o{ businesses : "fk_business_citizen"
+    citizens ||--o{ business_permits : "fk_permit_citizen"
+    citizens ||--o{ complaints : "fk_complaint_citizen"
+    citizens ||--o{ service_requests : "fk_service_citizen"
+    businesses ||--o{ business_permits : "fk_permit_business"
+    staff ||--o{ business_permits : "fk_permit_staff"
+    staff ||--o{ complaints : "fk_complaint_staff"
+    staff ||--o{ service_requests : "fk_service_staff"
+    facilities ||--o{ assets : "fk_asset_facility"
+
+    departments {
+        uuid department_id PK
+        string department_code
+        string department_name
+        string location
+    }
+    staff {
+        uuid staff_id PK
+        uuid department_id FK
+        string employee_number
+        string email
+        string role_level
+    }
+    citizens {
+        uuid citizen_id PK
+        string philsys_id
+        string first_name
+        string last_name
+        string barangay
+    }
+    businesses {
+        uuid business_id PK
+        uuid citizen_id FK
+        string business_name
+        string registration_number
+        string tin_number
+    }
+    business_permits {
+        uuid permit_id PK
+        uuid business_id FK
+        uuid citizen_id FK
+        uuid approved_by_staff_id FK
+        string permit_status
+    }
+    complaints {
+        uuid complaint_id PK
+        uuid citizen_id FK
+        uuid department_id FK
+        uuid assigned_staff_id FK
+        string status
+    }
+    service_requests {
+        uuid request_id PK
+        uuid citizen_id FK
+        uuid department_id FK
+        uuid assigned_staff_id FK
+        string status
+    }
+    facilities {
+        uuid facility_id PK
+        uuid department_id FK
+        string facility_code
+        string facility_name
+        string status
+    }
+    assets {
+        uuid asset_id PK
+        uuid facility_id FK
+        uuid department_id FK
+        string asset_tag
+        string condition
+    }
+    system_audit_logs {
+        bigint audit_id PK
+        string table_name
+        string action_type
+        string database_user
+        timestamp timestamp
+    }

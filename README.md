@@ -4,7 +4,7 @@
 > **Institution:** Polytechnic University of the Philippines - Unisan Campus  
 > **Instructor:** Ryan P. Villalon  
 > **Domain:** Municipal Public Services System (Quezon Province / Unisan Locale)  
-> **Status:** Phase 1 Complete (Architecture, RBAC, ETL, and Dashboard) | Phase 2 Pending  
+> **Status:** Phase 1 Complete (Architecture, RBAC, ETL, and Dashboard) | Phase 2 Complete (Backup & PITR, Performance, Audit Triggers, Masking, Dashboard Evidence Panels, Explain-Only AI Assistant)  
 
 ---
 
@@ -38,9 +38,9 @@ Under the academic guidance of **Ryan P. Villalon** for **COMP 018 (Database Adm
 - **Frontend:** React 18+, TypeScript, Vite, Tailwind CSS, Lucide Icons
 - **Backend:** Node.js (v20+ LTS / v26+), Express, TypeScript, `pg` (node-postgres)
 - **Database:** Supabase PostgreSQL 15+ (Singapore `ap-southeast-1` region)
-- **Recovery Sandbox:** Local PostgreSQL 16+ on Arch Linux (for WAL-replay PITR drills)
+- **Recovery Sandbox:** Local PostgreSQL 19 on Windows, sandbox cluster on port 5444 (for WAL-replay PITR drills)
 - **Data Engineering:** TypeScript ETL batch pipeline with Philippine localization
-- **AI Engine (Phase 2):** Google Gemini 2.0 Flash / 1.5 Flash via Google AI Studio
+- **AI Engine (Phase 2):** Google Gemini 2.0 Flash via Google AI Studio, explain-only (explains Plan 2 evidence, never writes or executes SQL, key server-side in .env only)
 
 ---
 
@@ -217,3 +217,21 @@ During the COMP 018 live defense with instructor Ryan P. Villalon, follow this s
 
 ## 16. Academic Integrity Statement
 All synthetic records are completely fictional and strictly localized to the Philippine municipal context. No real citizen or municipal personal data has been imported. Team assignments reflect verified developer contributions in `docs/team_roster.md`.
+
+## Phase 2 Summary (Plans 0-5)
+
+- **Plan 0 - Baseline:** verified backup before any change, audit-INSERT grant for app_readwrite, SQL Runner guardrails (multi-statement 400, unconfirmed destructive 403). Evidence: docs/phase2/baseline-evidence.md.
+- **Plan 1 - Backup & PITR:** hardened backups/backup_routine.ps1 (hash + manifest + TOC verification, retention 7), two proven restores into an isolated database, daily 02:00 scheduled task, and a PITR drill in a local sandbox: RPO 0 committed rows lost, replay-and-promote about 3 seconds, whole incident about 17 minutes including manual WAL staging. The archive/restore commands are documented as not proven end to end. Evidence: backups/restore_test.md.
+- **Plan 2 - Performance:** 100,000-row seed in the sandbox only (never on Supabase), covering indexes, Q1 cost 3001.32 to 12.08, Q2 cost 5075.52 to 3591.20, result rows unchanged. Evidence: docs/performance_report.md and docs/phase2/explain-before/, explain-after/.
+- **Plan 3 - Audit triggers:** AFTER triggers on 5 tables writing faithful OLD/NEW rows, concurrency harness proving lost update, SELECT ... FOR UPDATE fix, and 40001 retry. Evidence: docs/concurrency.md.
+- **Plan 4 - Masking & RBAC:** masked compliance views, staff salary omitted, no new encryption or hashing (decision record: docs/phase2/compliance-decision.md). Evidence: docs/phase2/masking-evidence.md.
+- **Plan 5 - Dashboard & defense:** new Performance, Backup & Recovery, and Compliance panels; Data Viewer search fixed and role-aware; SQL Runner destructive confirmation wired end to end; AI_AUDIT.md completed with 3 defects; explain-only AI DBA Assistant (POST /api/ai/explain) that explains Plan 2 evidence only and never executes SQL.
+
+### New API endpoints (Plan 5)
+
+- `GET /api/performance/summary`, `GET /api/performance/indexes`
+- `GET /api/backups/status` (reads manifests only, never runs a backup)
+- `GET /api/compliance/:view` (three masked views only)
+- `POST /api/ai/explain` (planId Q1 or Q2, evidence only, needs GEMINI_API_KEY in the server .env)
+
+Apply order for a fresh database: `sql/01_schema_rbac.sql`, `sql/02_etl_ingest.sql`, `sql/03_triggers_audit.sql`, `sql/04_views_masking.sql`, `sql/05_performance.sql`. Before restoring a `--schema=public` dump into an empty database, create the `extensions` schema and the `uuid-ossp` and `pgcrypto` extensions first; see backups/restore_test.md section 3.

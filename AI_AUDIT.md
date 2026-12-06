@@ -11,8 +11,8 @@
 | Defect # | Phase | Category | Description | Status | Verification |
 | :---: | :---: | :--- | :--- | :---: | :--- |
 | **01** | Phase 1 | **Security & Referential Integrity** | Overly permissive role privileges (`GRANT ALL`), catastrophic cascade delete on citizens/permits, and missing numeric constraints. | **RESOLVED** | Verified via `sql/01_schema_rbac.sql` & SQL test suite |
-| **02** | Phase 2 | *Pending Phase 2* | *To be audited during Backup/Recovery/Triggers development* | PENDING | - |
-| **03** | Phase 2 | *Pending Phase 2* | *To be audited during 100k Performance Query Optimization* | PENDING | - |
+| **02** | Phase 2 | **Security & View Privilege Model** | Masking views failed for every role in the sandbox because the view owner had no base-table grants. The owner-privilege precondition was missing from the first draft. | **RESOLVED** | Verified via `tests/masking.test.ts` (20/20) and live Supabase role proofs |
+| **03** | Phase 2 | **Performance Evidence Integrity** | Frozen 2024/2025 query date ranges returned 0 rows on the 2026 ETL data. An EXPLAIN baseline on empty results would have measured nothing. | **RESOLVED** | Verified via distribution check and `docs/performance_report.md` |
 
 ---
 
@@ -131,3 +131,102 @@ ALTER TABLE citizens
 - **Referential Integrity Assertion:** Deleting a citizen with active permits raises:
   `ERROR: 23503: update or delete on table "citizens" violates foreign key constraint "business_permits_citizen_id_fkey" on table "business_permits"`.
 - Verified and preserved in test execution logs.
+
+
+---
+
+## AI Defect 02: Masking Views Failed for Every Role — View Owner Privilege Precondition Missing
+
+### 1. Major Prompts Used
+```text
+"Draft sql/04_views_masking.sql with immutable masking functions and three
+read-only compliance views (citizens, businesses, staff), using the frozen
+masking formats, and revoke base-table SELECT from app_readwrite."
+```
+
+### 2. Original Raw AI-Generated Output (Excerpt)
+```sql
+CREATE VIEW public.vw_citizens_compliance AS
+    SELECT citizen_id, mask_philsys(philsys_id) AS philsys_id, ...
+    FROM public.citizens;
+ALTER VIEW public.vw_citizens_compliance OWNER TO dba_admin;
+GRANT SELECT ON public.vw_citizens_compliance TO app_readwrite, audit_readonly;
+REVOKE SELECT ON public.citizens FROM app_readwrite;
+```
+
+### 3. Identified Defects
+1. **Missing owner-privilege precondition:** the draft granted SELECT on the views but never checked whether the view owner could read the base tables. In PostgreSQL a view runs with the owner's privileges, not the caller's. In the sandbox the tables were owned by `postgres` (restored with `--no-owner`), and `dba_admin` had no grant on them at all.
+2. **Silent total failure, not a leak:** the first masking test run failed with `ERROR: 42501: permission denied for table citizens` even for `postgres`, the superuser, because the view owner could not read the base table. Masking failed closed, which is safe, but every reporting read through the views was broken, and the draft gave no diagnostic for why.
+3. **Wrong fix temptation:** the obvious quick fix, granting the owner broad rights without recording it, would have hidden the precondition and made the sandbox and Supabase setups silently different.
+
+### 4. Technical Explanation
+- A view is not a copy of data. Each query through a view re-runs the view's SELECT as the view owner. `GRANT SELECT ON view` alone is never enough when the owner lacks base-table access.
+- On Supabase this precondition holds automatically, because `dba_admin` owns the tables. In a restored sandbox it does not, because roles are cluster-level and are not carried by a `--no-owner --no-privileges` restore.
+
+### 5. Security and Performance Impact
+- **Availability:** all masked reporting reads failed in the sandbox until the precondition was fixed. A defense demo built on the first draft would have shown an error instead of masked rows.
+- **Integrity of the audit trail:** if the fix had been applied by re-granting base-table SELECT to the callers instead of to the owner, the Plan 4 revokes would have been undone and raw PII would have been readable again.
+
+### 6. Testing Procedure
+1. Apply `sql/04_views_masking.sql` to the sandbox and run `tests/masking.test.ts`.
+   *Result with the first draft:* the very first view query failed with 42501 for table citizens, before any role check ran.
+2. Grant the owner base-table access in the sandbox only, re-run the test.
+   *Result:* 20 passed, 0 failed.
+
+### 7. Human-Verified Correction
+- Sandbox-only grant, outside the repo: `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO dba_admin` plus sequence usage, in the sandbox only.
+- No change to `sql/04_views_masking.sql` was needed on Supabase, where the owner already owns the tables. The precondition and the sandbox difference are recorded in `docs/phase2/masking-evidence.md`, not hidden.
+- The grant table was re-verified on Supabase after the fix: `app_readwrite` has INSERT/UPDATE only on base tables and SELECT only on views; `audit_readonly` has no base-table rows.
+
+### 8. Verification Evidence
+- `tests/masking.test.ts`: 20 passed, 0 failed, including masked view reads for both non-admin roles, 42501 on every base-table SELECT, and failed writes through views.
+- Live Supabase proofs 2026-12-06: masked view row for `app_readwrite`, masked TIN for `audit_readonly`, 42501 on base tables for both, raw row for `dba_admin`. No raw values are recorded in the evidence file.
+
+---
+
+## AI Defect 03: Frozen Performance Queries Returned Zero Rows on the Real Data
+
+### 1. Major Prompts Used
+```text
+"Freeze the two Phase 2 performance queries from the plan: Q1 approved permits
+with issued_date in 2024, Q2 complaints with incident_date in 2024 to 2025.
+Capture EXPLAIN before and after indexing at 100,000 rows."
+```
+
+### 2. Original Raw AI-Generated Output (Excerpt)
+```sql
+-- Q1 (as frozen in the first plan draft)
+WHERE permit_status = 'APPROVED'
+  AND issued_date BETWEEN DATE '2024-01-01' AND DATE '2024-12-31';
+
+-- Q2 (as frozen in the first plan draft)
+WHERE incident_date BETWEEN DATE '2024-01-01' AND DATE '2025-12-31';
+```
+
+### 3. Identified Defects
+1. **Date ranges assumed, never checked:** the plan froze 2024/2025 ranges without a distribution check. The ETL generator writes permits with `issued_date` only in 2026 (every permit dated 2026-01-15) and complaints with `incident_date` only in 2026 (January to September). Both frozen queries returned **0 rows** on the real 1,000-row data.
+2. **A baseline on empty results proves nothing:** EXPLAIN costs and timings for zero matching rows would have looked excellent and said nothing about real query performance. Any "improvement" measured from that baseline would have been fabricated evidence, not a measurement.
+3. **Seed design would have repeated the error:** seeding 99,000 more rows with the same 2024-shaped dates would have produced a 100,000-row table that the frozen queries still could not see.
+
+### 4. Technical Explanation
+- Planner cost and execution time depend on how many rows match. A query that matches nothing scans cheaply and returns nothing; comparing two empty-result plans cannot show whether an index helps real workloads.
+- The correct order is distribution first, freeze second: count rows by status, take MIN/MAX of the date columns, then choose ranges that actually match rows, keeping the query shape identical.
+
+### 5. Security and Performance Impact
+- **Evidence integrity:** presenting a 0-row baseline as a performance result would have misled the defense and hidden the real cost of the queries on 100,000 rows.
+- **No data risk:** the defect affected measurement only. No data was changed by the frozen queries, which are SELECTs.
+
+### 6. Testing Procedure
+1. Run the distribution check on `sentinel_test` before freezing anything:
+   *Result:* 12 MB database; permit statuses APPROVED 527, REJECTED 167, SUBMITTED 151, UNDER_REVIEW 155; every `issued_date` = 2026-01-15; complaints `incident_date` 2026-01-01 to 2026-09-28; both frozen queries returned 0 rows.
+2. Move the ranges to 2026, keeping the exact query shape, and re-run:
+   *Result:* Q1 matched 527 rows, Q2 produced 48 department/status groups.
+
+### 7. Human-Verified Correction
+- The ranges were changed to `DATE '2026-01-01'` to `DATE '2026-12-31'` for both queries, with the join, grouping, ordering and LIMIT unchanged, on Armand's approval.
+- `etl/perf_seed.ts` spreads seeded dates across all of 2026 (`DATE '2026-01-01' + (gs % 365)`), so the 100,000-row measurements exercise the full range.
+- The correction is recorded in `docs/performance_report.md` and in the Plan 2 evidence, not silently edited in the plan.
+
+### 8. Verification Evidence
+- Before, 100,000 rows: Q1 cost 3001.32, median 93.383 ms; Q2 cost 5075.52, median 551.695 ms. After indexes: Q1 cost 12.08, median 2.727 ms; Q2 cost 3591.20, median 85.424 ms. Result rows identical before and after: Q1 50 rows, Q2 48 groups.
+- `tests/performance.test.ts`: 8 passed, 0 failed, asserting Index Only Scans, no Seq Scans, and the same result counts.

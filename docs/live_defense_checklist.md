@@ -25,10 +25,11 @@
 
 | Item # | Phase 2 Defense Item | Verification Method | Status |
 | :---: | :--- | :--- | :---: |
-| **2.1** | Automated Full Backup Execution | CLI: `./backups/backup_routine.sh` | Pending Phase 2 Approval |
-| **2.2** | Verified Database Restoration | CLI: `pg_restore` into test schema | Pending Phase 2 Approval |
-| **2.3** | 3-Minute PITR Incident Drill | Drop & restore `business_permits` table | Pending Phase 2 Approval |
-| **2.4** | 100k Record Performance Optimization | `EXPLAIN ANALYZE` before/after composite indexing (>50% cost drop) | Pending Phase 2 Approval |
-| **2.5** | DML and DDL Audit Triggers | Inspect `system_audit_logs` changes | Pending Phase 2 Approval |
-| **2.6** | PII Masking Views & Data Protection | Inspect `citizens_masked_v` views | Pending Phase 2 Approval |
-| **2.7** | Complete 3 AI Defects in `AI_AUDIT.md` | Review Defects 01, 02, and 03 | Pending Phase 2 Approval |
+| **2.1** | Automated Full Backup Execution | CLI: `backups/backup_routine.ps1` (Windows; the `.sh` twin exists but was not run on this machine). Latest manifest: `sentinel_backup_20261206_204150.dump`, SHA-256 verified, 128 TOC entries. Daily 02:00 scheduled task installed 2026-12-06; first scheduled-run proof pending after 2026-12-07 02:00. | **READY** |
+| **2.2** | Verified Database Restoration | Two proven restores into isolated `sentinel_test` (Plan 0 dump: 7512 rows, 1 audit row; hardened-script dump: 7512 rows, 2 audit rows; 7 orphan checks PASS both times). Extensions prerequisite documented in `backups/restore_test.md` section 3. | **READY** |
+| **2.3** | PITR Incident Drill | Sandbox drill 2026-12-06: 500 T1 rows recovered, RPO 0, replay-and-promote about 3 seconds. Whole incident about 17 minutes including manual WAL staging; the archive/restore commands are NOT proven end to end. Do not claim a 3-minute end-to-end RTO. Full record: `backups/restore_test.md` section 5. | **READY WITH CAVEAT** |
+| **2.4** | 100k Record Performance Optimization | Sandbox only, 100,000 rows per table, never on Supabase. Q1 cost 3001.32 to 12.08, Q2 cost 5075.52 to 3591.20, result rows unchanged. Evidence: `docs/performance_report.md`, `docs/performance_report.pdf`, `docs/phase2/explain-before/`, `explain-after/`. Dashboard: Performance tab. | **READY** |
+| **2.5** | DML Audit Triggers | AFTER INSERT/UPDATE/DELETE triggers on 5 tables; live Supabase proof audit_id 3 (app_readwrite UPDATE, old/new fees). DDL event-trigger auditing was probed and deliberately NOT kept; the SQL Runner audit insert is the DDL record. Evidence: `docs/concurrency.md`, `tests/trigger_audit.test.ts` 14/14. | **READY** |
+| **2.6** | PII Masking Views & Data Protection | Views are `vw_citizens_compliance`, `vw_businesses_compliance`, `vw_staff_compliance` (staff view has no salary). Live role proofs for all 3 roles; masking tests 20/20. Decision record: `docs/phase2/compliance-decision.md` (masking, no encryption/hashing). Dashboard: Compliance Views tab. | **READY** |
+| **2.7** | Complete 3 AI Defects in `AI_AUDIT.md` | Review Defects 01, 02, and 03 | **READY** |
+| **2.8** | Dashboard Evidence Panels & Explain-Only AI Assistant | UI: Performance, Backup & Recovery, Compliance Views tabs; `POST /api/ai/explain` | Panels live at `http://localhost:5173` and label sandbox evidence honestly. AI explains Plan 2 evidence only, never executes SQL. No real GEMINI_API_KEY exists yet; the endpoint returns 503 not configured, which is the proved path. A live explanation needs a real key in `.env`. | **READY** |

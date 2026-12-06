@@ -7,6 +7,9 @@ import { DataViewerView } from './views/DataViewerView';
 import { SqlRunnerView } from './views/SqlRunnerView';
 import { RbacVerifierView } from './views/RbacVerifierView';
 import { AuditLogsView } from './views/AuditLogsView';
+import { PerformanceView } from './views/PerformanceView';
+import { BackupRecoveryView } from './views/BackupRecoveryView';
+import { ComplianceView } from './views/ComplianceView';
 import { HealthStatus, SessionInfo, StorageStatus } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -69,6 +72,9 @@ export const App: React.FC = () => {
       case 'sql-runner': return 'Enterprise SQL Execution & Audit Runner';
       case 'rbac-verifier': return 'Role-Based Access Control Live Defense';
       case 'audit-logs': return 'System Audit Trail & Security Timeline';
+      case 'performance': return 'Performance Evidence & Indexes';
+      case 'backup-recovery': return 'Backup & Recovery Status';
+      case 'compliance': return 'Masked Compliance Views';
       default: return 'Project Sentinel';
     }
   };
@@ -111,6 +117,15 @@ export const App: React.FC = () => {
             )}
             {currentTab === 'rbac-verifier' && (
               <RbacVerifierView apiUrl={API_URL} />
+            )}
+            {currentTab === 'performance' && (
+              <PerformanceView apiUrl={API_URL} />
+            )}
+            {currentTab === 'backup-recovery' && (
+              <BackupRecoveryView apiUrl={API_URL} />
+            )}
+            {currentTab === 'compliance' && (
+              <ComplianceView apiUrl={API_URL} />
             )}
             {currentTab === 'audit-logs' && (
               <AuditLogsView apiUrl={API_URL} />

@@ -10,7 +10,9 @@ import {
   Layers,
   Moon,
   Sun,
-  ShieldAlert
+  ShieldAlert,
+  Gauge,
+  HardDrive
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useRole } from '../context/RoleContext';
@@ -32,6 +34,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab }) =
     { id: 'sql-runner', label: 'SQL Runner', icon: Terminal },
     { id: 'rbac-verifier', label: 'RBAC Verifier', icon: ShieldCheck, badge: 'DEFENSE' },
     { id: 'audit-logs', label: 'Audit Trail', icon: FileText },
+    { id: 'performance', label: 'Performance', icon: Gauge },
+    { id: 'backup-recovery', label: 'Backup & Recovery', icon: HardDrive },
+    { id: 'compliance', label: 'Compliance Views', icon: ShieldAlert },
   ];
 
   const appRoles: AppRole[] = [

@@ -13,6 +13,7 @@ export const SqlRunnerView: React.FC<SqlRunnerViewProps> = ({ apiUrl }) => {
   const [executing, setExecuting] = useState(false);
   const [result, setResult] = useState<any | null>(null);
   const [error, setError] = useState<any | null>(null);
+  const [confirmDestructive, setConfirmDestructive] = useState(false);
 
   const presets = [
     { label: 'Citizens by Barangay', query: 'SELECT barangay, count(*) as residents\nFROM public.citizens\nGROUP BY barangay\nORDER BY residents DESC;' },
@@ -36,7 +37,8 @@ export const SqlRunnerView: React.FC<SqlRunnerViewProps> = ({ apiUrl }) => {
         body: JSON.stringify({
           sql,
           role: currentDbRole,
-          applicationUser: currentAppRole
+          applicationUser: currentAppRole,
+          confirmDestructive
         })
       });
 
@@ -97,6 +99,10 @@ export const SqlRunnerView: React.FC<SqlRunnerViewProps> = ({ apiUrl }) => {
             <p className="mt-0.5 text-rose-700 dark:text-rose-400">
               This statement contains <code className="font-mono font-bold">DROP, ALTER, or TRUNCATE</code>. Only <code className="font-mono">dba_admin</code> can execute this. Application users and auditors will be rejected by engine RBAC.
             </p>
+            <label className="mt-2 flex items-center space-x-2 font-sans">
+              <input type="checkbox" checked={confirmDestructive} onChange={(e) => setConfirmDestructive(e.target.checked)} />
+              <span>I confirm this destructive statement. It will be sent with confirmDestructive: true.</span>
+            </label>
           </div>
         </div>
       )}
@@ -110,7 +116,7 @@ export const SqlRunnerView: React.FC<SqlRunnerViewProps> = ({ apiUrl }) => {
           </span>
           <button
             onClick={handleExecute}
-            disabled={executing || !sql.trim()}
+            disabled={executing || !sql.trim() || (isDangerous && !confirmDestructive)}
             className="flex items-center space-x-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-sentinel-600 hover:bg-sentinel-700 text-white shadow-sm transition-all disabled:opacity-50"
           >
             <Play className={`w-3.5 h-3.5 fill-current ${executing ? 'animate-spin' : ''}`} />
@@ -152,6 +158,12 @@ export const SqlRunnerView: React.FC<SqlRunnerViewProps> = ({ apiUrl }) => {
               <span>Duration: {result.execution_time_ms} ms</span>
             </div>
           </div>
+
+          {result.audit_logged === false && (
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+              Warning: the query ran, but the audit row failed to write. Check the server log. The audit trail for this run is incomplete.
+            </div>
+          )}
 
           {columns.length > 0 && (
             <div className="overflow-x-auto max-h-96">
